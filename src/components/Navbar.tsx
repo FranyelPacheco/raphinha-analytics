@@ -1,6 +1,6 @@
-import { Globe } from 'lucide-react';
-import type { Lang } from '../i18n/translations';
-import { TRANSLATIONS } from '../i18n/translations';
+import { useEffect, useRef, useState } from 'react';
+import { Globe2, Menu, X } from 'lucide-react';
+import { TRANSLATIONS, type Lang } from '../i18n/translations';
 
 interface NavbarProps {
   lang: Lang;
@@ -8,53 +8,70 @@ interface NavbarProps {
 }
 
 export function Navbar({ lang, onToggleLang }: NavbarProps) {
+  const es = lang === 'es';
   const t = TRANSLATIONS[lang].nav;
+  const [active, setActive] = useState(() => window.location.hash || '#top');
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const sections = document.querySelectorAll('main > section[id]');
+    const update = () => {
+      let current = '#top';
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top > window.innerHeight * .35) break;
+        current = '#' + section.id;
+      }
+      setActive(current);
+    };
+    const close = () => setOpen(false);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('hashchange', close);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('hashchange', close);
+    };
+  }, []);
 
   const links = [
-    { href: '#stats', label: t.stats },
-    { href: '#matches', label: t.matches },
-    { href: '#career', label: t.career },
-    { href: '#fanzone', label: t.fanzone },
+    ['#top', es ? 'Inicio' : 'Home'],
+    ['#matches', t.matches],
+    ['#stats', t.stats],
+    ['#career', t.career],
+    ['#trophies', es ? 'Palmarés' : 'Honours'],
+    ['#records', es ? 'Récords' : 'Records'],
+    ['#facts', es ? 'Datos curiosos' : 'Fun facts'],
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#1E294A] bg-[#070913]/90 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <a href="#top" className="flex items-center gap-3 group">
-          <div className="w-9 h-9 bg-gradient-to-br from-[#A50044] to-[#004D98] border border-[#EDBB00]/60 rounded-xs flex items-center justify-center font-display font-extrabold text-sm text-[#EDBB00] tracking-tighter">
-            11
-          </div>
-          <div className="leading-none">
-            <span className="block font-display font-extrabold text-sm sm:text-base tracking-wide text-[#F4F6FB] group-hover:text-[#EDBB00] transition-colors">
-              RAPHINHA
-            </span>
-            <span className="block font-mono-tech text-[10px] text-[#94A3B8] tracking-widest">
-              FCB // ANALYTICS
-            </span>
-          </div>
+    <header className="site-header" onKeyDown={(event) => {
+      if (event.key === 'Escape' && open) {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
+    }}>
+      <div className="shell nav-layout">
+        <a href="#top" className="wordmark" onClick={() => setOpen(false)} aria-label={es ? 'Raphinha 11, inicio' : 'Raphinha 11, home'}>
+          <span className="brand-mark" aria-hidden="true">11</span>
+          <span>RAPHINHA<span className="brand-dot">.</span></span>
         </a>
-
-        <nav className="hidden md:flex items-center gap-6">
-          {links.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-xs font-mono-tech uppercase tracking-widest text-[#94A3B8] hover:text-[#F4F6FB] transition-colors py-1 border-b-2 border-transparent hover:border-[#A50044]"
-            >
-              {item.label}
+        <nav id="site-nav" className="site-nav" data-open={open} aria-label={es ? 'Navegación principal' : 'Main navigation'}>
+          {links.map(([href, label]) => (
+            <a key={href} href={href} aria-current={active === href ? 'location' : undefined} onClick={() => setOpen(false)}>
+              {label}
             </a>
           ))}
         </nav>
-
-        <button
-          type="button"
-          onClick={onToggleLang}
-          aria-label="Toggle language"
-          className="flex items-center gap-2 px-3 py-1.5 bg-[#0D1224] border border-[#1E294A] hover:border-[#EDBB00]/70 rounded-xs text-xs font-mono-tech uppercase tracking-wider text-[#F4F6FB] transition-colors cursor-pointer"
-        >
-          <Globe className="w-3.5 h-3.5 text-[#EDBB00]" />
-          <span>{lang === 'es' ? 'ES / EN' : 'EN / ES'}</span>
-        </button>
+        <div className="nav-actions">
+          <button type="button" className="language-button" onClick={onToggleLang} aria-label={es ? 'Cambiar a inglés' : 'Switch to Spanish'}>
+            <Globe2 size={16} aria-hidden="true" /> {es ? 'EN' : 'ES'}
+          </button>
+          <button type="button" className="menu-button" ref={menuButton} onClick={() => setOpen(!open)}
+            aria-expanded={open} aria-controls="site-nav" aria-label={es ? 'Menú' : 'Menu'}>
+            {open ? <X size={21} /> : <Menu size={21} />}
+          </button>
+        </div>
       </div>
     </header>
   );

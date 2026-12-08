@@ -1,161 +1,142 @@
 {
-  "lastUpdated": "2026-12-02T20:36:53.338Z",
-  "source": "curated-hybrid-snapshot",
+  "lastUpdated": "2026-12-03",
   "player": {
     "name": "Raphael Dias Belloli",
     "shortName": "Raphinha",
     "number": 11,
     "club": "FC Barcelona",
-    "nationalTeam": "Brasil",
-    "position": "LW / RW / AM",
-    "foot": "Left",
-    "height": "1.76 m",
-    "birthDate": "1996-12-14",
-    "birthPlace": "Porto Alegre, Brasil",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Raphinha_2022.jpg/640px-Raphinha_2022.jpg"
+    "birthPlace": "Porto Alegre, Brasil"
   },
   "seasons": [
     {
       "id": "2025-26",
       "label": "2025/26",
-      "club": "FC Barcelona",
-      "matches": 44,
-      "minutes": 3680,
-      "goals": 26,
-      "assists": 18,
-      "xG": 22.4,
-      "xA": 15.8,
-      "keyPasses": 112,
-      "dribbles": 86,
+      "publisher": "FBref",
+      "source": "https://fbref.com/en/squads/206d90db/2025-2026/roster/Barcelona-Roster-Details",
+      "matches": 33,
+      "minutes": 2184,
+      "goals": 21,
+      "assists": 7,
       "competitions": [
         {
           "name": "LaLiga",
-          "matches": 30,
-          "goals": 16,
-          "assists": 12,
-          "minutes": 2510
+          "matches": 22,
+          "minutes": 1380,
+          "goals": 13,
+          "assists": 3
         },
         {
           "name": "Champions League",
-          "matches": 10,
-          "goals": 8,
-          "assists": 5,
-          "minutes": 860
+          "matches": 7,
+          "minutes": 544,
+          "goals": 3,
+          "assists": 2
         },
         {
-          "name": "Copa / Supercopa",
+          "name": "Copas nacionales",
           "matches": 4,
-          "goals": 2,
-          "assists": 1,
-          "minutes": 310
+          "minutes": 260,
+          "goals": 5,
+          "assists": 2
         }
       ]
     },
     {
       "id": "2024-25",
       "label": "2024/25",
-      "club": "FC Barcelona",
+      "publisher": "FBref",
+      "source": "https://fbref.com/en/squads/206d90db/roster/Barcelona",
       "matches": 57,
-      "minutes": 4660,
+      "minutes": 4649,
       "goals": 34,
-      "assists": 25,
-      "xG": 27.9,
-      "xA": 20.1,
-      "keyPasses": 146,
-      "dribbles": 104,
+      "assists": 22,
       "competitions": [
         {
           "name": "LaLiga",
           "matches": 36,
+          "minutes": 2839,
           "goals": 18,
-          "assists": 11,
-          "minutes": 2840
+          "assists": 9
         },
         {
           "name": "Champions League",
           "matches": 14,
+          "minutes": 1222,
           "goals": 13,
-          "assists": 9,
-          "minutes": 1225
+          "assists": 8
         },
         {
-          "name": "Copa / Supercopa",
+          "name": "Copas nacionales",
           "matches": 7,
+          "minutes": 588,
           "goals": 3,
-          "assists": 5,
-          "minutes": 595
+          "assists": 5
         }
       ]
     },
     {
       "id": "2023-24",
       "label": "2023/24",
-      "club": "FC Barcelona",
+      "publisher": "FBref",
+      "source": "https://fbref.com/en/squads/206d90db/roster/Barcelona",
       "matches": 37,
-      "minutes": 1950,
+      "minutes": 1942,
       "goals": 10,
-      "assists": 13,
-      "xG": 9.4,
-      "xA": 10.6,
-      "keyPasses": 74,
-      "dribbles": 58,
+      "assists": 11,
       "competitions": [
         {
           "name": "LaLiga",
           "matches": 28,
+          "minutes": 1368,
           "goals": 6,
-          "assists": 9,
-          "minutes": 1370
+          "assists": 9
         },
         {
           "name": "Champions League",
           "matches": 7,
+          "minutes": 470,
           "goals": 3,
-          "assists": 4,
-          "minutes": 470
+          "assists": 2
         },
         {
-          "name": "Copa / Supercopa",
+          "name": "Copas nacionales",
           "matches": 2,
+          "minutes": 104,
           "goals": 1,
-          "assists": 0,
-          "minutes": 110
+          "assists": 0
         }
       ]
     },
     {
       "id": "2022-23",
       "label": "2022/23",
-      "club": "FC Barcelona",
+      "publisher": "FBref",
+      "source": "https://fbref.com/en/squads/206d90db/roster/Barcelona",
       "matches": 50,
-      "minutes": 2920,
+      "minutes": 2909,
       "goals": 10,
-      "assists": 12,
-      "xG": 10.8,
-      "xA": 11.2,
-      "keyPasses": 82,
-      "dribbles": 71,
+      "assists": 11,
       "competitions": [
         {
           "name": "LaLiga",
           "matches": 36,
+          "minutes": 2072,
           "goals": 7,
-          "assists": 7,
-          "minutes": 2080
+          "assists": 7
         },
         {
-          "name": "Champions / UEL",
+          "name": "Champions + Europa League",
           "matches": 7,
+          "minutes": 450,
           "goals": 1,
-          "assists": 3,
-          "minutes": 440
+          "assists": 2
         },
         {
-          "name": "Copa / Supercopa",
+          "name": "Copas nacionales",
           "matches": 7,
+          "minutes": 387,
           "goals": 2,
-          "assists": 2,
-          "minutes": 400
+          "assists": 2
         }
       ]
     }

@@ -1,87 +1,109 @@
-import { Award } from 'lucide-react';
-import { CAREER_CLUBS, TROPHIES } from '../data/raphinha';
+import { useState } from 'react';
+import { CAREER_CLUBS, CLUB_HONOURS_SOURCE, TROPHIES, type CareerClub } from '../data/raphinha';
 import type { Lang } from '../i18n/translations';
-import { TRANSLATIONS } from '../i18n/translations';
+import { ClubBadge, TrophyArtwork } from './VisualAssets';
 
-interface CareerTimelineProps {
-  lang: Lang;
+const honours = new Map<string, typeof TROPHIES>();
+for (const title of TROPHIES) {
+  const name = title.titleEs.startsWith('LaLiga') ? 'LaLiga' : title.titleEs;
+  const entries = honours.get(name) ?? [];
+  entries.push(title);
+  honours.set(name, entries);
 }
 
-export function CareerTimeline({ lang }: CareerTimelineProps) {
-  const t = TRANSLATIONS[lang].career;
+export function CareerTimeline({ lang }: { lang: Lang }) {
+  const es = lang === 'es';
+  const [team, setTeam] = useState(() => CAREER_CLUBS.find(club => club.id === 'barca') ?? CAREER_CLUBS[0]);
 
   return (
-    <section id="career" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 border-b border-[#1E294A]">
-      <div className="mb-10">
-        <div className="border-l-2 border-[#EDBB00] pl-3 mb-2">
-          <span className="font-mono-tech text-xs uppercase tracking-[0.2em] text-[#EDBB00]">
-            {t.eyebrow}
-          </span>
+    <section id="career" className="section" aria-labelledby="career-heading">
+      <div className="shell">
+        <div className="section-heading">
+          <h2 id="career-heading">{es ? 'Trayectoria' : 'Career'}<span>.</span></h2>
         </div>
-        <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[#F4F6FB]">
-          {t.title}
-        </h2>
-      </div>
-
-      <div className="grid lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-8 space-y-4">
-          {CAREER_CLUBS.map((c) => (
-            <div
-              key={c.id}
-              className="bg-[#0D1224] border border-[#1E294A] hover:border-[#004D98] p-4 sm:p-5 rounded-xs transition-colors"
-              style={{ borderLeftWidth: '3px', borderLeftColor: c.accent }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div>
-                  <span className="font-mono-tech text-xs text-[#94A3B8]">{c.period}</span>
-                  <h3 className="font-display font-bold text-lg text-[#F4F6FB]">
-                    {c.club} <span className="text-xs font-mono-tech text-[#94A3B8]">({c.country})</span>
-                  </h3>
-                </div>
-                <div className="flex items-center gap-4 font-mono-tech text-xs">
-                  <span className="text-[#94A3B8]">
-                    <strong className="text-[#F4F6FB]">{c.matches}</strong> {t.matchesUnit}
-                  </span>
-                  <span className="text-[#94A3B8]">
-                    <strong className="text-[#A50044]">{c.goals}</strong> {t.goalsUnit}
-                  </span>
-                  <span className="text-[#94A3B8]">
-                    <strong className="text-[#1D7AFC]">{c.assists}</strong> {t.assistsUnit}
-                  </span>
-                </div>
-              </div>
-              <p className="text-sm text-[#CBD5E1]">
-                {lang === 'es' ? c.highlightEs : c.highlightEn}
-              </p>
-            </div>
+        <ol className="career-timeline" aria-label={es ? 'Clubes y selección' : 'Clubs and national team'}>
+          {CAREER_CLUBS.map(club => (
+            <li key={club.id}>
+              <button type="button" className="career-row" aria-pressed={team === club} aria-controls="career-detail" onClick={() => setTeam(club)}>
+                <ClubBadge club={club.club} />
+                <strong>{clubName(club, lang)}</strong>
+                <span>{es ? club.period : club.period.replace('Presente', 'Present')}</span>
+              </button>
+            </li>
           ))}
+        </ol>
+        <div id="career-detail" aria-live="polite" aria-atomic="true">
+          <CareerDetail key={team.id} team={team} lang={lang} />
         </div>
+      </div>
+    </section>
+  );
+}
 
-        <aside className="lg:col-span-4 bg-[#0D1224] border border-[#1E294A] p-5 rounded-xs h-fit">
-          <div className="flex items-center gap-2 pb-3 mb-4 border-b border-[#1E294A]">
-            <Award className="w-5 h-5 text-[#EDBB00]" />
-            <h3 className="font-display font-bold text-lg text-[#F4F6FB]">{t.trophiesTitle}</h3>
-          </div>
+const careerSources: Record<string, { href: string; label: Record<Lang, string>; coverage: Record<Lang, string> }> = {
+  barca: {
+    href: '#stats',
+    label: { es: 'Ver por temporada', en: 'View by season' },
+    coverage: { es: '2022/23 — 2025/26', en: '2022/23 — 2025/26' },
+  },
+  brasil: {
+    href: 'https://en.wikipedia.org/wiki/Raphinha#International_2',
+    label: { es: 'Registro internacional', en: 'International record' },
+    coverage: { es: 'Hasta el 14 nov 2026', en: 'Through 14 Nov 2026' },
+  },
+};
 
-          <ul className="space-y-3">
-            {TROPHIES.map((tr) => (
-              <li
-                key={tr.id}
-                className="flex items-center justify-between gap-3 py-2 border-b border-[#1E294A]/60 last:border-none"
-              >
-                <div>
-                  <p className="text-sm font-medium text-[#F4F6FB]">
-                    {lang === 'es' ? tr.titleEs : tr.titleEn}
-                  </p>
-                  <p className="font-mono-tech text-[11px] text-[#94A3B8]">{tr.club}</p>
-                </div>
-                <span className="font-mono-tech text-xs text-[#EDBB00] bg-[#131B33] px-2 py-1 rounded-xs border border-[#1E294A]">
-                  {tr.year}
-                </span>
+function clubName(club: CareerClub, lang: Lang) {
+  if (club.id === 'brasil') return lang === 'es' ? 'Brasil' : 'Brazil';
+  return club.club;
+}
+
+function CareerDetail({ team, lang }: { team: CareerClub; lang: Lang }) {
+  const es = lang === 'es';
+  const source = careerSources[team.id];
+
+  return (
+    <div className="career-card">
+      <div>
+        <p className="meta">{source?.coverage[lang] ?? team.period}</p>
+        <h3>{clubName(team, lang)}</h3>
+        <p>{es ? team.highlightEs : team.highlightEn}</p>
+        <a className="text-link" href={source?.href ?? 'https://www.transfermarkt.com/raphinha/leistungsdatenverein/spieler/411295'}>
+          {source?.label[lang] ?? 'Transfermarkt'}
+        </a>
+      </div>
+      <dl data-team={team.id}>
+        <div><dt>{es ? 'Partidos' : 'Matches'}</dt><dd>{team.matches}</dd></div>
+        <div><dt>{es ? 'Goles' : 'Goals'}</dt><dd>{team.goals}</dd></div>
+      </dl>
+    </div>
+  );
+}
+
+export function Honours({ lang }: { lang: Lang }) {
+  const es = lang === 'es';
+  return (
+    <section id="trophies" className="section honours" aria-labelledby="honours-heading">
+      <div className="shell">
+        <div className="section-heading">
+          <h2 id="honours-heading">{es ? 'Palmarés' : 'Honours'}<span>.</span></h2>
+          <p>{TROPHIES.length} {es ? 'títulos con dos clubes' : 'titles with two clubs'}</p>
+        </div>
+        <ul>
+          {Array.from(honours, ([name, titles]) => {
+            const first = titles[0];
+            return (
+              <li key={name}>
+                <a href={first.source ?? CLUB_HONOURS_SOURCE}>
+                  <TrophyArtwork name={name} />
+                  <strong>{name === 'LaLiga' || es ? name : first.titleEn}</strong>
+                  <span>{first.club}</span>
+                  <span className="meta">{titles.map(title => title.year).sort().join(' · ')}</span>
+                </a>
               </li>
-            ))}
-          </ul>
-        </aside>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

@@ -1,231 +1,154 @@
-import { useMemo, useState } from 'react';
-import { Activity, Crosshair, Gauge, Sparkles } from 'lucide-react';
-import { RADAR_METRICS, SEASONS } from '../data/raphinha';
-import type { Lang } from '../i18n/translations';
-import { TRANSLATIONS } from '../i18n/translations';
+import { CalendarDays, Crosshair, Footprints, Timer } from 'lucide-react';
+import { CompetitionIcon } from './VisualAssets';
+import { useState } from 'react';
+import { LAST_UPDATED, SEASONS, type SeasonStats } from '../data/raphinha';
+import { TRANSLATIONS, type Lang } from '../i18n/translations';
 import { CustomSelect } from './CustomSelect';
 
-interface StatsDashboardProps {
-  lang: Lang;
+const preferredSeason = SEASONS.find((season) => season.id === '2024-25') ?? SEASONS[0];
+const countFormat = { es: new Intl.NumberFormat('es'), en: new Intl.NumberFormat('en') };
+const rateOptions = { maximumFractionDigits: 2, minimumFractionDigits: 2 };
+const rateFormat = { es: new Intl.NumberFormat('es', rateOptions), en: new Intl.NumberFormat('en', rateOptions) };
+
+function competitionName(name: string, es: boolean) {
+  return name === 'Copas nacionales' && !es ? 'Domestic cups' : name;
 }
 
-export function StatsDashboard({ lang }: StatsDashboardProps) {
+export function StatsDashboard({ lang }: { lang: Lang }) {
+  const es = lang === 'es';
   const t = TRANSLATIONS[lang].stats;
-  const [seasonId, setSeasonId] = useState(SEASONS[0].id);
-
-  const season = useMemo(
-    () => SEASONS.find((s) => s.id === seasonId) ?? SEASONS[0],
-    [seasonId],
-  );
-
-  const per90 = ((season.goals + season.assists) / Math.max(season.minutes / 90, 1)).toFixed(2);
-  const maxCompTotal = Math.max(
-    ...season.competitions.map((c) => c.goals + c.assists),
-    1,
-  );
-
-  // Coordenadas del hexágono radar (centro 130,130, radio máx 88)
-  const cx = 130;
-  const cy = 130;
-  const maxR = 86;
-  const radarPoints = RADAR_METRICS.map((m, idx) => {
-    const angle = (Math.PI * 2 * idx) / RADAR_METRICS.length - Math.PI / 2;
-    const r = (m.value / 100) * maxR;
-    return {
-      ...m,
-      x: cx + r * Math.cos(angle),
-      y: cy + r * Math.sin(angle),
-      lx: cx + (maxR + 22) * Math.cos(angle),
-      ly: cy + (maxR + 22) * Math.sin(angle),
-      ax: cx + maxR * Math.cos(angle),
-      ay: cy + maxR * Math.sin(angle),
-    };
-  });
-  const polygonPath = radarPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const [seasonId, setSeasonId] = useState(preferredSeason?.id ?? '');
+  const season = SEASONS.find((entry) => entry.id === seasonId);
 
   return (
-    <section id="stats" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 border-b border-[#1E294A]">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
-        <div>
-          <div className="border-l-2 border-[#A50044] pl-3 mb-2">
-            <span className="font-mono-tech text-xs uppercase tracking-[0.2em] text-[#EDBB00]">
-              {t.eyebrow}
-            </span>
-          </div>
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[#F4F6FB]">
-            {t.title}
-          </h2>
+    <section id="stats" className="section stats-section" aria-labelledby="stats-heading">
+      <div className="shell">
+        <div className="section-heading">
+          <div><h2 id="stats-heading">{es ? 'Estadísticas' : 'Statistics'}<span>.</span></h2>
+            <p>{es ? 'FC Barcelona · Temporadas completas de 2022/23 a 2025/26.' : 'FC Barcelona · Completed seasons from 2022/23 to 2025/26.'}</p></div>
+          {SEASONS.length > 0 && (
+            <CustomSelect label={t.seasonFilter} value={seasonId} onChange={setSeasonId} className="season-control"
+              options={SEASONS.map((entry) => ({ value: entry.id, label: entry.label }))} />
+          )}
         </div>
-
-        <CustomSelect
-          label={t.seasonFilter}
-          value={seasonId}
-          onChange={setSeasonId}
-          options={SEASONS.map((s) => ({ value: s.id, label: `${s.label} — ${s.club}` }))}
-          className="w-full sm:w-64"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-[#0D1224] border border-[#1E294A] p-4 rounded-xs transition-all duration-300 hover:border-[#A50044]">
-          <div className="flex items-center justify-between text-[#94A3B8] mb-2">
-            <span className="font-mono-tech text-xs uppercase">{t.goals}</span>
-            <Crosshair className="w-4 h-4 text-[#A50044]" />
-          </div>
-          <p className="font-display font-extrabold text-3xl text-[#F4F6FB]">{season.goals}</p>
-          <p className="font-mono-tech text-[11px] text-[#94A3B8] mt-1">
-            {t.xg}: <span className="text-[#EDBB00]">{season.xG}</span>
-          </p>
-        </div>
-
-        <div className="bg-[#0D1224] border border-[#1E294A] p-4 rounded-xs transition-all duration-300 hover:border-[#004D98]">
-          <div className="flex items-center justify-between text-[#94A3B8] mb-2">
-            <span className="font-mono-tech text-xs uppercase">{t.assists}</span>
-            <Sparkles className="w-4 h-4 text-[#1D7AFC]" />
-          </div>
-          <p className="font-display font-extrabold text-3xl text-[#F4F6FB]">{season.assists}</p>
-          <p className="font-mono-tech text-[11px] text-[#94A3B8] mt-1">
-            {t.xa}: <span className="text-[#1D7AFC]">{season.xA}</span>
-          </p>
-        </div>
-
-        <div className="bg-[#0D1224] border border-[#1E294A] p-4 rounded-xs transition-all duration-300 hover:border-[#EDBB00]">
-          <div className="flex items-center justify-between text-[#94A3B8] mb-2">
-            <span className="font-mono-tech text-xs uppercase">{t.ga}</span>
-            <Gauge className="w-4 h-4 text-[#EDBB00]" />
-          </div>
-          <p className="font-display font-extrabold text-3xl text-[#EDBB00]">
-            {season.goals + season.assists}
-          </p>
-          <p className="font-mono-tech text-[11px] text-[#94A3B8] mt-1">
-            {per90} {t.per90}
-          </p>
-        </div>
-
-        <div className="bg-[#0D1224] border border-[#1E294A] p-4 rounded-xs transition-all duration-300 hover:border-[#A50044]">
-          <div className="flex items-center justify-between text-[#94A3B8] mb-2">
-            <span className="font-mono-tech text-xs uppercase">{t.keyPasses}</span>
-            <Activity className="w-4 h-4 text-[#10B981]" />
-          </div>
-          <p className="font-display font-extrabold text-3xl text-[#F4F6FB]">{season.keyPasses}</p>
-          <p className="font-mono-tech text-[11px] text-[#94A3B8] mt-1">
-            {t.dribbles}: <span className="text-[#F4F6FB]">{season.dribbles}</span>
-          </p>
-        </div>
-      </div>
-
-      <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-[#0D1224] border border-[#1E294A] p-5 sm:p-6 rounded-xs">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="font-display font-bold text-lg text-[#F4F6FB]">{t.byCompetition}</h3>
-            <span className="font-mono-tech text-xs text-[#94A3B8]">
-              {season.matches} PJ · {season.minutes} min
-            </span>
-          </div>
-
-          <div className="space-y-5">
-            {season.competitions.map((comp) => {
-              const goalPct = (comp.goals / maxCompTotal) * 100;
-              const assistPct = (comp.assists / maxCompTotal) * 100;
-              return (
-                <div key={comp.name} className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-[#F4F6FB]">{comp.name}</span>
-                    <span className="font-mono-tech text-xs text-[#94A3B8]">
-                      <strong className="text-[#A50044]">{comp.goals}G</strong> ·{' '}
-                      <strong className="text-[#1D7AFC]">{comp.assists}A</strong> ({comp.matches} PJ)
-                    </span>
-                  </div>
-                  <div className="h-3 w-full bg-[#070913] border border-[#1E294A] rounded-xs flex overflow-hidden">
-                    <div
-                      style={{ width: `${goalPct}%` }}
-                      className="h-full bg-[#A50044] transition-all duration-500"
-                      title={`${comp.goals} ${t.goals}`}
-                    />
-                    <div
-                      style={{ width: `${assistPct}%` }}
-                      className="h-full bg-[#004D98] transition-all duration-500"
-                      title={`${comp.assists} ${t.assists}`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-5 mt-6 pt-4 border-t border-[#1E294A] font-mono-tech text-xs text-[#94A3B8]">
-            <span className="inline-flex items-center gap-2">
-              <span className="w-3 h-3 bg-[#A50044] inline-block rounded-xs" /> {t.goals}
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="w-3 h-3 bg-[#004D98] inline-block rounded-xs" /> {t.assists}
-            </span>
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 bg-[#0D1224] border border-[#1E294A] p-5 sm:p-6 rounded-xs flex flex-col items-center justify-between">
-          <div className="w-full flex items-center justify-between mb-2">
-            <h3 className="font-display font-bold text-lg text-[#F4F6FB]">{t.radarTitle}</h3>
-            <span className="font-mono-tech text-xs text-[#EDBB00]">OVR 92</span>
-          </div>
-
-          <svg viewBox="0 0 260 260" className="w-full max-w-[260px] h-auto" role="img" aria-label={t.radarTitle}>
-            {[0.33, 0.66, 1].map((scale) => {
-              const ring = RADAR_METRICS.map((_, idx) => {
-                const angle = (Math.PI * 2 * idx) / RADAR_METRICS.length - Math.PI / 2;
-                const r = maxR * scale;
-                return `${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`;
-              }).join(' ');
-              return (
-                <polygon
-                  key={scale}
-                  points={ring}
-                  fill="none"
-                  stroke="#1E294A"
-                  strokeWidth="1"
-                />
-              );
-            })}
-
-            {radarPoints.map((p) => (
-              <line
-                key={p.key}
-                x1={cx}
-                y1={cy}
-                x2={p.ax}
-                y2={p.ay}
-                stroke="#1E294A"
-                strokeWidth="1"
-              />
-            ))}
-
-            <polygon
-              points={polygonPath}
-              fill="rgba(165, 0, 68, 0.32)"
-              stroke="#EDBB00"
-              strokeWidth="2"
-              className="transition-all duration-500"
-            />
-
-            {radarPoints.map((p) => (
-              <g key={p.key}>
-                <circle cx={p.x} cy={p.y} r="3.5" fill="#EDBB00" />
-                <text
-                  x={p.lx}
-                  y={p.ly}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fill="#94A3B8"
-                  fontSize="9"
-                  fontFamily="JetBrains Mono, monospace"
-                >
-                  {lang === 'es' ? p.labelEs : p.labelEn}
-                </text>
-              </g>
-            ))}
-          </svg>
-        </div>
+        {season ? (
+          <SeasonDetails lang={lang} season={season} />
+        ) : <p className="empty-state">{es ? 'Aún no hay una temporada disponible.' : 'No seasons are available yet.'}</p>}
+        {SEASONS.length > 0 && <SeasonComparison lang={lang} seasonId={seasonId} onSelect={setSeasonId} />}
       </div>
     </section>
+  );
+}
+
+function SeasonComparison({ lang, seasonId, onSelect }: { lang: Lang; seasonId: string; onSelect: (id: string) => void }) {
+  const es = lang === 'es';
+  const t = TRANSLATIONS[lang].stats;
+  return (
+    <div className="stats-comparison">
+      <h3 className="subheading">{es ? 'Comparar temporadas' : 'Compare seasons'}</h3>
+      <table className="stats-table">
+        <caption className="sr-only">{es ? 'Resumen de temporadas completas con el FC Barcelona' : 'Completed FC Barcelona seasons at a glance'}</caption>
+        <thead><tr><th scope="col">{t.seasonFilter}</th>
+          <th scope="col"><abbr title={es ? 'Partidos' : 'Appearances'}>{es ? 'PJ' : 'MP'}</abbr></th>
+          <th scope="col">{t.goals}</th><th scope="col">{t.assists}</th></tr></thead>
+        <tbody>
+          {SEASONS.map((entry) => (
+            <tr key={entry.id} data-selected={entry.id === seasonId}>
+              <th scope="row"><button type="button" className="text-link" aria-pressed={entry.id === seasonId}
+                onClick={() => onSelect(entry.id)}>{entry.label}</button></th>
+              <td>{entry.matches}</td><td>{entry.goals}</td><td>{entry.assists}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <details className="methodology">
+        <summary>{es ? 'Cobertura y metodología' : 'Coverage and methodology'}</summary>
+        <p>{es ? 'Partidos oficiales de club. Las copas nacionales se agrupan y se excluyen amistosos y partidos de selecciones. Las asistencias y los minutos pueden variar según el criterio del proveedor. G+A por 90 divide las contribuciones entre los minutos jugados y multiplica el resultado por 90.' : 'Official club matches. Domestic cups are grouped. Friendlies and international matches are excluded. Assists and minutes can vary by provider definition. G+A per 90 divides contributions by minutes played and multiplies by 90.'}</p>
+        <p>{es ? 'En 2024/25, FBref registra 8 asistencias en Champions y UEFA registra 9. Los récords de la competición siguen el recuento de UEFA.' : 'In 2024/25, FBref records 8 Champions League assists and UEFA records 9. Competition records follow UEFA’s count.'}</p>
+        <p>{es ? 'xG, xA, pases clave y regates requieren cobertura comparable de todas las competiciones.' : 'xG, xA, key passes and dribbles require comparable coverage across competitions.'}</p>
+        <p>{es ? 'Revisión del archivo' : 'Archive reviewed'} <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time></p>
+      </details>
+    </div>
+  );
+}
+
+function SeasonDetails({ lang, season }: { lang: Lang; season: SeasonStats }) {
+  const es = lang === 'es';
+  const t = TRANSLATIONS[lang].stats;
+  const number = countFormat[lang];
+  const per90 = season.minutes > 0 ? rateFormat[lang].format((season.goals + season.assists) * 90 / season.minutes) : '—';
+  const mainMetrics = [
+    [es ? 'Partidos' : 'Appearances', season.matches, CalendarDays],
+    [t.goals, season.goals, Crosshair],
+    [t.assists, season.assists, Footprints],
+    [t.minutes, season.minutes, Timer],
+  ] as const;
+
+  return (
+    <>
+      <div className="stat-season">
+        <div className="stat-lead">
+          <h3 className="subheading">{season.label}</h3>
+          <strong>{season.goals + season.assists}</strong>
+          <span>{es ? 'Contribuciones de gol' : 'Goal contributions'}</span>
+          <p>{per90} {t.per90}</p>
+        </div>
+        <dl className="stat-metrics" aria-label={season.label}>
+          {mainMetrics.map(([label, value, Icon]) => (
+            <div key={label}><dt><Icon size={19} aria-hidden="true" />{label}</dt><dd>{number.format(value)}</dd></div>
+          ))}
+        </dl>
+      </div>
+      <CompetitionBreakdown lang={lang} season={season} />
+    </>
+  );
+}
+
+function CompetitionBreakdown({ lang, season }: { lang: Lang; season: SeasonStats }) {
+  const es = lang === 'es';
+  const t = TRANSLATIONS[lang].stats;
+  const number = countFormat[lang];
+  const maxContribution = Math.max(1, ...season.competitions.map((entry) => entry.goals + entry.assists));
+
+  return (
+    <div className="stats-layout">
+      <div>
+        <h3 className="subheading">{es ? 'Producción por competición' : 'Output by competition'}</h3>
+        <div className="chart-key" aria-hidden="true">
+          <span><i className="bar-goals" />{t.goals}</span>
+          <span><i className="bar-assists" />{t.assists}</span>
+        </div>
+        <div className="stat-chart" aria-hidden="true" key={season.id}>
+          {season.competitions.map((entry) => (
+            <div key={entry.name} className="chart-row">
+              <span className="competition-label"><CompetitionIcon name={entry.name} />{competitionName(entry.name, es)}</span>
+              <svg className="chart-track" viewBox="0 0 100 12" preserveAspectRatio="none">
+                <rect className="bar-goals" width={entry.goals / maxContribution * 100} height="12" />
+                <rect className="bar-assists" x={entry.goals / maxContribution * 100} width={entry.assists / maxContribution * 100} height="12" />
+              </svg>
+            </div>
+          ))}
+        </div>
+        <a href={season.source} className="text-link stat-source">{es ? 'Fuente de la temporada' : 'Season source'} · {season.publisher}</a>
+      </div>
+      <table className="stats-table">
+        <caption className="sr-only">{es ? 'Cifras por competición' : 'Numbers by competition'} · {season.label}</caption>
+        <thead><tr>
+          <th scope="col">{es ? 'Competición' : 'Competition'}</th>
+          <th scope="col"><abbr title={es ? 'Partidos' : 'Appearances'}>{es ? 'PJ' : 'MP'}</abbr></th>
+          <th scope="col"><abbr title={t.goals}>G</abbr></th>
+          <th scope="col"><abbr title={t.assists}>A</abbr></th>
+          <th scope="col"><abbr title={t.minutes}>Min</abbr></th>
+        </tr></thead>
+        <tbody>
+          {season.competitions.map((entry) => (
+            <tr key={entry.name}>
+              <th scope="row">{competitionName(entry.name, es)}</th>
+              <td>{entry.matches}</td><td>{entry.goals}</td><td>{entry.assists}</td><td>{number.format(entry.minutes)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

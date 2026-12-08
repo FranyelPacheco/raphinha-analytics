@@ -1,82 +1,107 @@
-import { useEffect, useState } from 'react';
-import { CareerTimeline } from './components/CareerTimeline';
-import { FanZone } from './components/FanZone';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { CareerTimeline, Honours } from './components/CareerTimeline';
 import { Hero } from './components/Hero';
 import { IconicMatches } from './components/IconicMatches';
 import { Navbar } from './components/Navbar';
 import { StatsDashboard } from './components/StatsDashboard';
-import { LAST_UPDATED } from './data/raphinha';
-import { TRANSLATIONS, type Lang } from './i18n/translations';
+import { EditorialArchive } from './components/EditorialArchive';
+import { type Lang } from './i18n/translations';
 import {
-  fetchFanMessages,
-  fetchMatchVotes,
-  likeFanMessage,
-  postFanMessage,
-  voteMatch,
-  type FanMessage,
+  fetchMatchVotes, isSupabaseConfigured, readLocal, voteMatch, type CommunityStatus,
 } from './lib/supabase';
 
-const VOTED_MATCH_KEY = 'raphinha_11_voted_match';
+const VOTED_KEY = isSupabaseConfigured ? 'raphinha_11_voted_shared' : 'raphinha_11_voted_match';
+const LANG_KEY = 'raphinha_11_lang';
+
+function readVote() {
+  try {
+    return localStorage.getItem(VOTED_KEY);
+  } catch {
+    return null;
+  }
+}
 
 export function App() {
-  const [lang, setLang] = useState<Lang>('es');
-  const [messages, setMessages] = useState<FanMessage[]>([]);
+  const [lang, setLang] = useState<Lang>(() => readLocal<Lang>(LANG_KEY, 'es') === 'en' ? 'en' : 'es');
   const [votes, setVotes] = useState<Record<string, number>>({});
-  const [votedId, setVotedId] = useState<string | null>(() =>
-    localStorage.getItem(VOTED_MATCH_KEY),
-  );
+  const [votedId, setVotedId] = useState(readVote);
+  const [voteStatus, setVoteStatus] = useState<CommunityStatus>('loading');
+  const [readAttempts, setReadAttempts] = useState(0);
+  const [voting, setVoting] = useState(false);
+  const [voteError, setVoteError] = useState(false);
+  const [prioritizePortrait] = useState(() => !location.hash || location.hash === '#top');
+  const es = lang === 'es';
+
+  useLayoutEffect(() => {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'instant' });
+    const initialScroll = window.scrollY;
+    let active = true;
+    void document.fonts.ready.then(() => {
+      if (active && window.scrollY === initialScroll) target.scrollIntoView({ behavior: 'instant' });
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title = lang === 'es' ? 'Raphinha 11 | Partidos, estadísticas y trayectoria' : 'Raphinha 11 | Matches, stats and career';
+    try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch { /* La sesión conserva el idioma. */ }
   }, [lang]);
 
   useEffect(() => {
-    void fetchFanMessages().then(setMessages);
-    void fetchMatchVotes().then(setVotes);
-  }, []);
+    let current = true;
+    void fetchMatchVotes().then((data) => {
+      if (!current) return;
+      setVotes(data);
+      setVoteStatus(isSupabaseConfigured ? 'shared' : 'local');
+    }, () => { if (current) setVoteStatus('offline'); });
+    return () => { current = false; };
+  }, [readAttempts]);
 
   async function handleVote(matchId: string) {
-    if (votedId) return;
-    const updated = await voteMatch(matchId, votes);
-    setVotes(updated);
-    setVotedId(matchId);
-    localStorage.setItem(VOTED_MATCH_KEY, matchId);
-  }
-
-  async function handlePostMessage(input: Omit<FanMessage, 'id' | 'likes' | 'created_at'>) {
-    const created = await postFanMessage(input);
-    setMessages((prev) => [created, ...prev]);
-  }
-
-  async function handleLikeMessage(id: string, currentLikes: number) {
-    const nextLikes = await likeFanMessage(id, currentLikes);
-    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, likes: nextLikes } : m)));
+    if (votedId || voting) return;
+    setVoting(true);
+    setVoteError(false);
+    try {
+      const count = await voteMatch(matchId);
+      setVotes((previous) => ({ ...previous, [matchId]: count }));
+      setVotedId(matchId);
+      try { localStorage.setItem(VOTED_KEY, matchId); } catch { /* El voto remoto ya fue confirmado. */ }
+    } catch {
+      setVoteError(true);
+    } finally {
+      setVoting(false);
+    }
   }
 
   return (
-    <div className="min-h-screen bg-[#070913] text-[#F4F6FB]">
-      <Navbar lang={lang} onToggleLang={() => setLang((l) => (l === 'es' ? 'en' : 'es'))} />
-
-      <main>
-        <Hero lang={lang} />
+    <>
+      <a className="skip-link" href="#main">{es ? 'Saltar al contenido' : 'Skip to content'}</a>
+      <Navbar lang={lang} onToggleLang={() => setLang((value) => value === 'es' ? 'en' : 'es')} />
+      <main id="main" tabIndex={-1}>
+        <Hero lang={lang} prioritizePortrait={prioritizePortrait} />
+        <IconicMatches lang={lang} votes={votes} voteStatus={voteStatus} votedId={votedId}
+          voting={voting} voteError={voteError} onVote={(id) => void handleVote(id)}
+          onRetry={() => { setVoteStatus('loading'); setReadAttempts((attempts) => attempts + 1); }} />
         <StatsDashboard lang={lang} />
-        <IconicMatches lang={lang} votes={votes} votedId={votedId} onVote={handleVote} />
         <CareerTimeline lang={lang} />
-        <FanZone
-          lang={lang}
-          messages={messages}
-          onPostMessage={handlePostMessage}
-          onLikeMessage={handleLikeMessage}
-        />
+        <Honours lang={lang} />
+        <EditorialArchive lang={lang} />
       </main>
-
-      <footer className="border-t border-[#1E294A] bg-[#070913] py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono-tech text-[#94A3B8]">
-          <span>{TRANSLATIONS[lang].footer.note}</span>
-          <span>SYNC: {LAST_UPDATED.slice(0, 10)}</span>
+      <footer className="site-footer" id="credits">
+        <div className="shell footer-layout">
+          <div><a className="wordmark" href="#top">RAPHINHA<span className="brand-dot">.</span></a>
+            <p>{es ? 'Archivo independiente de aficionados.' : 'Independent supporter archive.'}</p></div>
+          <div>
+            <p>{es ? 'Fotografías del FC Barcelona' : 'FC Barcelona photography'} · <a className="text-link" href="https://www.fcbarcelona.com/en/football/first-team/squad/24156/raphinha">{es ? 'Retrato' : 'Portrait'}</a> · <a className="text-link" href="https://www.fcbarcelona.com/en/football/first-team/news/4619471/raphinha-reaches-100-goals-for-barca">{es ? 'Celebración' : 'Celebration'}</a> · <a className="text-link" href="https://www.fcbarcelona.com/en/football/first-team/news/4180620/the-best-raphinha">{es ? 'Escudo' : 'Badge'}</a></p>
+            <p><a className="text-link" href="https://www.transfermarkt.com/raphinha/erfolge/spieler/411295">{es ? 'Imágenes de trofeos' : 'Trophy images'} · Transfermarkt</a></p>
+            <p>{es ? 'Escudos' : 'Crests'} · API-Sports</p>
+          </div>
         </div>
       </footer>
-    </div>
+    </>
   );
 }
 

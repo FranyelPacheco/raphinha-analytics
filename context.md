@@ -1,33 +1,33 @@
 # Contexto del Proyecto
 
 ## Resumen
-- **Qué es:** Sitio web de estadísticas y página de fans de Raphinha (#11 FC Barcelona), bilingüe (ES/EN), con estética Dark Editorial Blaugrana.
-- **Stack:** React 19 + Vite + TypeScript + Tailwind CSS v4 + Lucide Icons + Supabase (con fallback `localStorage`).
+- **Qué es:** Raphinha 11, archivo independiente bilingüe de partidos, estadísticas, trayectoria, palmarés, récords y datos curiosos.
+- **Stack:** React 19, Vite 6, TypeScript, Tailwind CSS 4 y Lucide. Supabase opcional para votos de partidos. Node 22 para el script de datos.
 
 ## Comandos clave
-- Iniciar dev: `npm run dev`
-- Build: `npm run build`
-- Typecheck: `npx tsc --noEmit`
-- Sincronizar stats: `npm run sync-stats`
+- Iniciar dev: `npm run dev`. Archivo: `http://localhost:5173/#matches`.
+- Tipos: `npm run typecheck`. Compilación: `npm run build`. Diagnóstico de React: `npx react-doctor`.
+- Datos: `npm run sync-stats` valida sin escribir. `npm run sync-stats -- --season=2025` consulta una temporada existente si hay clave. Añadir `--apply` para publicar localmente después de revisar el resultado.
 
 ## Herramientas de optimización
-- CLI / Salida de terminal: RTK activo. Agrupar verificaciones al final de cada bloque.
-- Empaquetado de contexto: `repomix --style xml --compress` (salida ignorada en git).
-- Lectura web / Documentación: `https://r.jina.ai/<url>` (con fallback).
+- Usar RTK para Git, `rg` para búsquedas acotadas y `repomix --style xml --compress` cuando haga falta empaquetar contexto.
+- Agrupar las comprobaciones de datos, tipos y compilación. Leer documentos externos con Jina Reader y usar el acceso directo si falla.
 
 ## Arquitectura y rutas críticas
-- `src/data/raphinha.ts` -> Datos curados híbridos (temporadas, partidos icónicos, trayectoria, quiz).
-- `scripts/sync-stats.mjs` -> Script híbrido para actualizar stats desde API-Football o fuente externa hacia JSON local.
-- `supabase/schema.sql` -> Tablas `fan_messages` y `match_votes` con RLS público controlado.
-- `src/lib/supabase.ts` -> Cliente Supabase con fallback automático a `localStorage`.
-- `src/i18n/translations.ts` -> Diccionario bilingüe ES/EN.
-- `src/components/` -> Componentes modulares (Navbar, Hero, StatsDashboard, IconicMatches, CareerTimeline, FanZone).
+- `src/App.tsx` y `src/components/` -> SPA bilingüe con anclas. La navegación inicial respeta el hash y el desplazamiento de la cabecera.
+- `src/data/raphinha.ts`, `src/data/stats-snapshot.json` -> Partidos, trofeos y créditos de fuente. Temporadas completas 2022/23–2025/26; totales iguales a sus desgloses.
+- `scripts/sync-stats.mjs` -> Valida o prepara la sustitución íntegra del desglose desde API-Football.
+- `src/lib/supabase.ts` y `supabase/schema.sql` -> Solo los votos de partidos siguen en la interfaz. El esquema conserva las tablas históricas. La persistencia local se usa cuando no se configura Supabase.
+- `DESIGN.md` -> Sistema visual y reglas de interacción. `AUDITORIA.md` -> Diagnóstico y verificación.
+- `public/media/` -> Fotografía y fuentes alojadas localmente con licencia y atribución.
 
-## Reglas estrictas (DO / DON'T)
-- **DO:** Seguir `franyel-ui-rules` (scrollbar custom, cero `rounded-full` en badges/pills, cero `<select>` nativos, `novalidate` en forms, modales propios sin `alert()`/`confirm()`).
-- **DO:** Correr `npx tsc --noEmit` y `npm run build` antes de cerrar.
-- **DON'T:** Exponer API keys privadas en el frontend ni usar dependencias pesadas innecesarias para gráficos (usar SVG nativo).
+## Reglas estrictas
+- Seguir `franyel-ui-rules`, respetar movimiento reducido y verificar teclado y pantallas pequeñas.
+- Mantener estadísticas verificables, unidades y alcance junto al dato. Los récords oficiales pueden usar una definición distinta de asistencias, que se documenta.
+- Mantener las claves privadas fuera del frontend. Probar escrituras en PostgreSQL aislado con los roles `anon` y `authenticated`. Las respuestas HTTP simuladas cubren el manejo de errores del cliente. Probar la persistencia compartida con PostgREST y PostgreSQL locales. Reservar la validación de la pasarela y la clave pública de Supabase gestionado para una instancia de pruebas identificada.
+- Ejecutar la validación de datos, verificación de tipos y build antes de cerrar cambios de aplicación.
+- `progress.md` está ignorado en Git y conserva el estado de la sesión.
 
-## Decisiones de diseño ya tomadas
-- Gráficos SVG nativos hechos a medida (radar de perfil + barras por competición) para cero bloat.
-- Persistencia híbrida: Supabase si existen `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, `localStorage` en modo local automático.
+## Dirección visual de la portada
+- El Barça define la paleta inicial. En Trayectoria, solo el bloque de partidos y goles adopta los colores del equipo. La navegación termina en #records y #facts.
+- La portada dibuja un fotograma por vez desde `public/media/raphinha-celebration-frames.webp` (48 fotogramas, cuadrícula de 8 × 6, celdas de 480 × 640). El desplazamiento fija el fotograma. El retrato inicial es la alternativa con movimiento reducido o ante un fallo de carga.

@@ -1,58 +1,20 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+const url = import.meta.env.VITE_SUPABASE_URL;
+const publicKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+export const isSupabaseConfigured = Boolean(url && publicKey);
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
-
-export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl!, supabaseAnonKey!)
+const client = url && publicKey
+  ? import('@supabase/supabase-js').then(({ createClient }) => createClient(url, publicKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      db: { retry: false, timeout: 7000 },
+    }))
   : null;
 
-export interface FanMessage {
-  id: string;
-  author: string;
-  country: string;
-  message: string;
-  tag: 'culer' | 'brasil' | 'capitan' | 'hattrick';
-  likes: number;
-  created_at: string;
-}
+export type CommunityStatus = 'loading' | 'local' | 'shared' | 'offline';
 
-const LOCAL_MESSAGES_KEY = 'raphinha_11_fan_messages_v1';
-const LOCAL_VOTES_KEY = 'raphinha_11_match_votes_v1';
-
-const SEED_MESSAGES: FanMessage[] = [
-  {
-    id: 'seed-1',
-    author: 'Marc_FCB',
-    country: 'CAT',
-    message: 'Desde el hat-trick al Bayern quedó claro: el #11 lleva el brazalete con puro carácter blaugrana.',
-    tag: 'capitan',
-    likes: 42,
-    created_at: '2026-11-28T18:30:00Z',
-  },
-  {
-    id: 'seed-2',
-    author: 'ThiagoBR',
-    country: 'BRA',
-    message: 'Orgulho de Porto Alegre! Da Restinga direto para o topo da Europa.',
-    tag: 'brasil',
-    likes: 31,
-    created_at: '2026-11-29T14:10:00Z',
-  },
-  {
-    id: 'seed-3',
-    author: 'ElenaCuler11',
-    country: 'ESP',
-    message: 'Esa presión al minuto 88 y el gol al 96 en Da Luz no se olvidan nunca.',
-    tag: 'hattrick',
-    likes: 27,
-    created_at: '2026-12-01T20:05:00Z',
-  },
-];
-
-const SEED_VOTES: Record<string, number> = {
+const VOTES_KEY = 'raphinha_11_match_votes_v2';
+const LEGACY_VOTES_KEY = 'raphinha_11_match_votes_v1';
+const sampleVotes: Record<string, number> = {
   'barca-bayern-4-1': 142,
   'barca-valladolid-7-0': 98,
   'benfica-barca-4-5': 115,
@@ -60,95 +22,40 @@ const SEED_VOTES: Record<string, number> = {
   'psg-barca-2-3': 89,
 };
 
-export async function fetchFanMessages(): Promise<FanMessage[]> {
-  if (supabase) {
-    const { data, error } = await supabase
-      .from('fan_messages')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(30);
-    if (!error && data) return data as FanMessage[];
-  }
-
-  const raw = localStorage.getItem(LOCAL_MESSAGES_KEY);
-  if (!raw) {
-    localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(SEED_MESSAGES));
-    return SEED_MESSAGES;
-  }
+export function readLocal<T>(key: string, fallback: T): T {
   try {
-    return JSON.parse(raw) as FanMessage[];
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw) as T;
   } catch {
-    return SEED_MESSAGES;
+    return fallback;
   }
 }
 
-export async function postFanMessage(
-  input: Omit<FanMessage, 'id' | 'likes' | 'created_at'>,
-): Promise<FanMessage> {
-  if (supabase) {
-    const { data, error } = await supabase
-      .from('fan_messages')
-      .insert([{ ...input, likes: 0 }])
-      .select()
-      .single();
-    if (!error && data) return data as FanMessage;
-  }
-
-  const existing = await fetchFanMessages();
-  const created: FanMessage = {
-    ...input,
-    id: `local-${Date.now()}`,
-    likes: 0,
-    created_at: new Date().toISOString(),
-  };
-  const updated = [created, ...existing].slice(0, 40);
-  localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(updated));
-  return created;
-}
-
-export async function likeFanMessage(id: string, currentLikes: number): Promise<number> {
-  let nextLikes = currentLikes + 1;
-  if (supabase && !id.startsWith('seed-') && !id.startsWith('local-')) {
-    const { data, error } = await supabase.rpc('increment_fan_like', { target_id: id });
-    if (!error && typeof data === 'number') {
-      nextLikes = data;
-    }
-  }
-  const existing = await fetchFanMessages();
-  const updated = existing.map((m) => (m.id === id ? { ...m, likes: nextLikes } : m));
-  localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(updated));
-  return nextLikes;
+function localVotes() {
+  const stored = readLocal<Record<string, number> | null>(VOTES_KEY, null);
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) return stored;
+  const legacy = readLocal<Record<string, number>>(LEGACY_VOTES_KEY, {});
+  return Object.fromEntries(Object.entries(sampleVotes).map(([id, sample]) =>
+    [id, Math.max(0, (Number(legacy?.[id]) || 0) - sample)],
+  ));
 }
 
 export async function fetchMatchVotes(): Promise<Record<string, number>> {
-  if (supabase) {
-    const { data, error } = await supabase.from('match_votes').select('match_id, votes');
-    if (!error && data && data.length > 0) {
-      return Object.fromEntries(data.map((r) => [r.match_id as string, r.votes as number]));
-    }
-  }
-  const raw = localStorage.getItem(LOCAL_VOTES_KEY);
-  if (!raw) {
-    localStorage.setItem(LOCAL_VOTES_KEY, JSON.stringify(SEED_VOTES));
-    return SEED_VOTES;
-  }
-  try {
-    return JSON.parse(raw) as Record<string, number>;
-  } catch {
-    return SEED_VOTES;
-  }
+  if (!client) return localVotes();
+  const { data, error } = await (await client).from('match_votes').select('match_id, votes');
+  if (error) throw error;
+  return Object.fromEntries(data.map((row) => [row.match_id, row.votes]));
 }
 
-export async function voteMatch(matchId: string, currentVotes: Record<string, number>): Promise<Record<string, number>> {
-  let nextCount = (currentVotes[matchId] ?? 0) + 1;
-
-  if (supabase) {
-    const { data, error } = await supabase.rpc('increment_match_vote', { target_match_id: matchId });
-    if (!error && typeof data === 'number') {
-      nextCount = data;
-    }
+export async function voteMatch(matchId: string): Promise<number> {
+  if (client) {
+    const { data, error } = await (await client).rpc('increment_match_vote', { target_match_id: matchId });
+    if (error || typeof data !== 'number') throw error ?? new Error('Vote was not recorded');
+    return data;
   }
-  const updated = { ...currentVotes, [matchId]: nextCount };
-  localStorage.setItem(LOCAL_VOTES_KEY, JSON.stringify(updated));
-  return updated;
+
+  const votes = localVotes();
+  const next = (votes[matchId] ?? 0) + 1;
+  localStorage.setItem(VOTES_KEY, JSON.stringify({ ...votes, [matchId]: next }));
+  return next;
 }

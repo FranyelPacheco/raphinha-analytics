@@ -46,7 +46,7 @@ export function EditorialArchive({ lang }: { lang: Lang }) {
       </section>
       <section id="facts" className="section" aria-labelledby="facts-heading">
         <div className="shell facts-layout">
-          <img src="/media/raphinha-badge.webp" alt={es ? 'Raphinha mira el escudo del Barça' : 'Raphinha looking at the Barça crest'} loading="lazy" width="3000" height="2000" />
+          <img src={`${import.meta.env.BASE_URL}media/raphinha-badge.webp`} alt={es ? 'Raphinha mira el escudo del Barça' : 'Raphinha looking at the Barça crest'} loading="lazy" width="3000" height="2000" />
           <div>
             <div className="section-heading"><h2 id="facts-heading">{es ? 'Datos curiosos' : 'Fun facts'}<span>.</span></h2></div>
             <ol>

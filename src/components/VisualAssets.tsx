@@ -9,7 +9,7 @@ const TEAM_IDS: Record<string, number> = {
 
 export function ClubBadge({ club, size = 'md' }: { club: string; size?: 'sm' | 'md' }) {
   const id = TEAM_IDS[club];
-  return id ? <img className={`club-badge ${size}`} src={`/media/teams/${id}.png`}
+  return id ? <img className={`club-badge ${size}`} src={`${import.meta.env.BASE_URL}media/teams/${id}.png`}
     alt="" width="40" height="40" loading="lazy" /> : <Shield size={24} aria-hidden="true" />;
 }
 
@@ -23,5 +23,5 @@ export function CompetitionIcon({ name, size = 18 }: { name: string; size?: numb
 export function TrophyArtwork({ name }: { name: string }) {
   const id = name.startsWith('LaLiga') ? 11 : name === 'Copa del Rey' ? 94
     : name === 'Supercopa de España' ? 93 : name === 'Taça de Portugal' ? 100 : 246;
-  return <img className="trophy-photo" alt="" width="100" height="100" loading="lazy" src={`/media/cup-${id}.png`} />;
+  return <img className="trophy-photo" alt="" width="100" height="100" loading="lazy" src={`${import.meta.env.BASE_URL}media/cup-${id}.png`} />;
 }

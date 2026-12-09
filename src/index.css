@@ -109,10 +109,14 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .hero-title h1 { font-size: min(12.5vw, 11.8rem); line-height: .88; margin: 20px 0 14px; text-wrap: nowrap; letter-spacing: -.035em; transform: skewX(-6deg); }
 .hero-name { color: var(--accent); font: 600 .87rem var(--mono); text-transform: uppercase; letter-spacing: .2em; }
 .hero-intro { color: #c8cedf; max-width: min(42ch, 44vw); line-height: 1.65; margin-block: clamp(16px,3.5vh,32px); }
-.hero-portrait { position: absolute; inset: 1% -5% 0 auto; width: 56%; transform-origin: center bottom; pointer-events: none; }
-.hero-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center top; mask-image: linear-gradient(black 75%,transparent 100%); }
+.hero-portrait { --hero-slide: -90%; position: absolute; inset: auto auto 5% 54%; width: 44%; height: 92%; transform: translate(calc(var(--hero-slide) * var(--hero-travel, 0)), calc(var(--hero-drop, 0%) * var(--hero-travel, 0))) scale(var(--hero-scale, 1)); transform-origin: center bottom; pointer-events: none; }
+.hero-portrait img, .hero-portrait canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.hero-portrait canvas { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-portrait[data-animated] img { opacity: 0; }
+  .hero-portrait[data-animated] canvas { opacity: 1; }
+}
 .hero-number { position: absolute; top: 43%; right: -1%; margin-top: -.41em; color: transparent; -webkit-text-stroke: 2px #e2e6ff47; font: italic 800 min(54vw, 87svh)/.8 var(--display); letter-spacing: -.06em; user-select: none; }
-.hero-layout canvas { position: absolute; height: min(78%, 640px); width: auto; max-width: 53%; object-fit: contain; left: 12%; bottom: 11%; opacity: 0; transform-origin: center bottom; pointer-events: none; filter: drop-shadow(0 22px 18px #0007); }
 .hero-beat, .hero-finale { position: absolute; opacity: 0; pointer-events: none; }
 .hero-beat { left: 54%; }
 .hero-beat strong, .hero-finale strong { display: block; font: italic 800 min(10vw,9rem)/.95 var(--display); text-transform: uppercase; margin-block: 10px; letter-spacing: -.02em; }
@@ -121,15 +125,13 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .hero-finale img { position: absolute; object-fit: cover; object-position: 48% 29%; transform-origin: 46% 25%; }
 .hero-finale::after { content: ''; position: absolute; background: linear-gradient(transparent 32%, #05081352 53%, #090d1c 100%); }
 .hero-finale .shell { position: relative; z-index: 1; top: 65%; }
-.hero-cut { position: absolute; inset: 0 -32%; background: linear-gradient(90deg,var(--accent) 0 1%,#141b31 1% 99%,var(--accent) 99%); display: grid; place-items: center; font: 800 min(45vw,65svh)/1 var(--display); color: var(--accent); transform: translateX(110%) skewX(-13deg); pointer-events: none; }
 .hero-guide { position: absolute; inset: auto 0 clamp(18px,4svh,44px); font-size: .75rem; letter-spacing: .11em; pointer-events: none; }
 .hero-guide div { height: 2px; flex: 1; background: #ffffff38; }
 .hero-progress { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
 
 @media (max-aspect-ratio: 1/1), (max-width: 680px) {
   .hero-layout { align-items: end; min-height: 490px; }
-  .hero-portrait { inset: 1% -6% auto; width: auto; height: 73%; }
-  .hero-portrait img { mask-image: linear-gradient(black 58%, transparent 97%); }
+  .hero-portrait { --hero-slide: -24%; --hero-drop: 18%; inset: auto auto 42% 11%; width: 100%; height: 55%; }
   .hero-number { top: 29%; right: 7%; font-size: min(91vw, 62svh); }
   .hero-title { width: 100%; padding-bottom: clamp(68px,10svh,110px); }
   .hero-title h1 { font-size: min(20vw, 14svh); margin-block: 10px; }
@@ -138,7 +140,6 @@ a, button { -webkit-tap-highlight-color: transparent; }
   .hero-intro { display: none; }
   .hero-title .actions { margin-top: 20px; }
   .hero-title .button { padding-inline: 12px; }
-  .hero-layout canvas { left: 5%; bottom: 30%; height: 64%; width: 100%; max-width: 100%; object-position: center bottom; }
   .hero-beat { left: 0; bottom: 11%; }
   .hero-beat strong, .hero-finale strong { font-size: min(17vw,11svh); margin-block: 6px; }
   .hero-finale .shell { top: 70%; }
@@ -258,7 +259,7 @@ a, button { -webkit-tap-highlight-color: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-hero::after, .hero-cut, .hero-guide, .hero-finale, .hero-beat, .hero-layout canvas { display: none; }
+  .site-hero::after, .hero-guide, .hero-finale, .hero-beat, .hero-portrait canvas { display: none; }
   .hero-stage { position: relative; top: auto; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }

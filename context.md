@@ -8,6 +8,7 @@
 - Iniciar dev: `npm run dev`. Archivo: `http://localhost:5173/#matches`.
 - Tipos: `npm run typecheck`. Compilación: `npm run build`. Diagnóstico de React: `npx react-doctor`.
 - Datos: `npm run sync-stats` valida sin escribir. `npm run sync-stats -- --season=2025` consulta una temporada existente si hay clave. Añadir `--apply` para publicar localmente después de revisar el resultado.
+- Publicación: GitHub Actions valida y despliega `dist` a GitHub Pages bajo `/raphinha-analytics/`. El sitio público usa persistencia de votos en el navegador cuando se compila sin variables de Supabase.
 
 ## Herramientas de optimización
 - Usar RTK para Git, `rg` para búsquedas acotadas y `repomix --style xml --compress` cuando haga falta empaquetar contexto.
@@ -30,4 +31,4 @@
 
 ## Dirección visual de la portada
 - El Barça define la paleta inicial. En Trayectoria, solo el bloque de partidos y goles adopta los colores del equipo. La navegación termina en #records y #facts.
-- La portada dibuja un fotograma por vez desde `public/media/raphinha-celebration-frames.webp` (48 fotogramas, cuadrícula de 8 × 6, celdas de 480 × 640). El desplazamiento fija el fotograma. El retrato inicial es la alternativa con movimiento reducido o ante un fallo de carga.
+- La portada dibuja un fotograma por vez desde `public/media/raphinha-celebration-frames.webp` (48 fotogramas, cuadrícula de 8 × 6, celdas de 480 × 640). Desde el primer scroll, el mismo recorte se desplaza y cambia de pose en ambos sentidos. El póster inicial queda disponible con movimiento reducido o ante un fallo de carga.

@@ -33,15 +33,20 @@ export function App() {
   const es = lang === 'es';
 
   useLayoutEffect(() => {
-    const target = document.getElementById(window.location.hash.slice(1));
+    const hash = location.hash;
+    const target = document.getElementById(hash.slice(1));
     if (!target) return;
     target.scrollIntoView({ behavior: 'instant' });
-    const initialScroll = window.scrollY;
-    let active = true;
+    const interaction = new AbortController();
+    const cancel = () => interaction.abort();
+    for (const event of ['pointerdown', 'wheel', 'keydown']) {
+      window.addEventListener(event, cancel, { passive: true, signal: interaction.signal });
+    }
     void document.fonts.ready.then(() => {
-      if (active && window.scrollY === initialScroll) target.scrollIntoView({ behavior: 'instant' });
+      if (!interaction.signal.aborted && location.hash === hash) target.scrollIntoView({ behavior: 'instant' });
+      cancel();
     });
-    return () => { active = false; };
+    return cancel;
   }, []);
 
   useEffect(() => {

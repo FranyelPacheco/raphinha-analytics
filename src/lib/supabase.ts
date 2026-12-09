@@ -31,7 +31,7 @@ export function readLocal<T>(key: string, fallback: T): T {
   }
 }
 
-function localVotes() {
+export function localVotes() {
   const stored = readLocal<Record<string, number> | null>(VOTES_KEY, null);
   if (stored && typeof stored === 'object' && !Array.isArray(stored)) return stored;
   const legacy = readLocal<Record<string, number>>(LEGACY_VOTES_KEY, {});

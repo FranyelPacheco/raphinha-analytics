@@ -7,7 +7,7 @@ import { StatsDashboard } from './components/StatsDashboard';
 import { EditorialArchive } from './components/EditorialArchive';
 import { type Lang } from './i18n/translations';
 import {
-  fetchMatchVotes, isSupabaseConfigured, readLocal, voteMatch, type CommunityStatus,
+  fetchMatchVotes, isSupabaseConfigured, localVotes, readLocal, voteMatch, type CommunityStatus,
 } from './lib/supabase';
 
 const VOTED_KEY = isSupabaseConfigured ? 'raphinha_11_voted_shared' : 'raphinha_11_voted_match';
@@ -23,9 +23,9 @@ function readVote() {
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => readLocal<Lang>(LANG_KEY, 'es') === 'en' ? 'en' : 'es');
-  const [votes, setVotes] = useState<Record<string, number>>({});
+  const [votes, setVotes] = useState<Record<string, number>>(() => isSupabaseConfigured ? {} : localVotes());
   const [votedId, setVotedId] = useState(readVote);
-  const [voteStatus, setVoteStatus] = useState<CommunityStatus>('loading');
+  const [voteStatus, setVoteStatus] = useState<CommunityStatus>(isSupabaseConfigured ? 'loading' : 'local');
   const [readAttempts, setReadAttempts] = useState(0);
   const [voting, setVoting] = useState(false);
   const [voteError, setVoteError] = useState(false);
@@ -56,11 +56,12 @@ export function App() {
   }, [lang]);
 
   useEffect(() => {
+    if (!isSupabaseConfigured) return;
     let current = true;
     void fetchMatchVotes().then((data) => {
       if (!current) return;
       setVotes(data);
-      setVoteStatus(isSupabaseConfigured ? 'shared' : 'local');
+      setVoteStatus('shared');
     }, () => { if (current) setVoteStatus('offline'); });
     return () => { current = false; };
   }, [readAttempts]);
